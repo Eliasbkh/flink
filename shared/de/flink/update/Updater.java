@@ -139,8 +139,12 @@ public final class Updater {
             }
         };
         IntentFilter filter = new IntentFilter(app.getPackageName() + STATUS);
-        if (Build.VERSION.SDK_INT >= 33) app.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
-        else app.registerReceiver(receiver, filter);
+        // Only this app (and the installer acting with our PendingIntent) may reach the receiver:
+        // it starts the intent it is handed, so a foreign broadcast must never get in.
+        String permission = app.getPackageName() + ".UPDATE_STATUS_ONLY";
+        if (Build.VERSION.SDK_INT >= 33)
+            app.registerReceiver(receiver, filter, permission, null, Context.RECEIVER_NOT_EXPORTED);
+        else app.registerReceiver(receiver, filter, permission, null);
     }
 
     private static InputStream open(String url) throws IOException {

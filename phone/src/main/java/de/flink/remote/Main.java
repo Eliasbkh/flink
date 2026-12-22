@@ -25,6 +25,7 @@ public class Main extends Activity {
     private NsdManager nsd;
     private NsdManager.DiscoveryListener discovery;
     private boolean connected, scanWanted;
+    private final java.util.Set<String> asked = new java.util.HashSet<>();
     private static final String SCAN = "de.flink.remote.SCAN";
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -140,14 +141,29 @@ public class Main extends Activity {
 
                     public void onServiceResolved(NsdServiceInfo info) {
                         String url = "http://" + info.getHost().getHostAddress() + ":" + info.getPort() + "/";
-                        runOnUiThread(() -> {
-                            if (!connected) web.loadUrl(url);
-                        });
+                        runOnUiThread(() -> found(url));
                     }
                 });
             }
         };
         nsd.discoverServices("_flink._tcp.", NsdManager.PROTOCOL_DNS_SD, discovery);
+    }
+
+    /** A known TV is never replaced silently: anything on the network can announce itself. */
+    private void found(String url) {
+        if (connected || isFinishing() || !local(url)) return;
+        String saved = prefs.getString("tv", null);
+        if (saved == null || saved.equals(url)) {
+            web.loadUrl(url);
+            return;
+        }
+        if (asked.add(url))
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("Anderer Fernseher gefunden")
+                    .setMessage("Mit " + android.net.Uri.parse(url).getHost() + " verbinden?")
+                    .setPositiveButton("Verbinden", (d, w) -> web.loadUrl(url))
+                    .setNegativeButton("Nein", null)
+                    .show();
     }
 
     private void stopDiscovery() {

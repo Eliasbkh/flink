@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
     <uses-feature android:name="android.software.leanback" android:required="false"/>
+    <permission android:name="${applicationId}.UPDATE_STATUS_ONLY" android:protectionLevel="signature"/>
+    <uses-permission android:name="${applicationId}.UPDATE_STATUS_ONLY"/>
     <application android:label="Flink" android:icon="@drawable/icon" android:banner="@drawable/banner"
         android:usesCleartextTraffic="true" android:hardwareAccelerated="true" android:largeHeap="true">
         <activity android:name=".Main" android:exported="true" android:launchMode="singleTask"
