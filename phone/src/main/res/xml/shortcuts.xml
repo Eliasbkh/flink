@@ -1,0 +1,5 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="scan" android:icon="@mipmap/launcher" android:shortcutShortLabel="@string/scan">
+        <intent android:action="de.flink.remote.SCAN" android:targetPackage="de.flink.remote" android:targetClass="de.flink.remote.Main"/>
+    </shortcut>
+</shortcuts>

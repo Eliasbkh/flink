@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Flink Remote</title>
+<style>
+:root { color-scheme: light dark;
+  --bg: light-dark(#F3F5FA,#0B0D10); --surface: light-dark(#FFFFFF,#171A20); --high: light-dark(#E4E9F2,#232830);
+  --ink: light-dark(#0B0D10,#F2F4F7); --muted: light-dark(#4F596A,#A3ACB9); --accent:#0070D1; --on-accent:#fff;
+  --tonal: light-dark(#D3E6FA,#0F3254); --on-tonal: light-dark(#00325E,#CFE6FF);
+  --spring: cubic-bezier(.2,0,0,1); }
+@supports (transition-timing-function: linear(0, 1)) { :root { --spring: linear(0,.2 8%,.62 20%,.93 34%,1.04 47%,1.025 60%,1.003 75%,1); } }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overscroll-behavior: none; }
+body { display: flex; flex-direction: column; height: 100dvh; background: var(--bg); color: var(--ink); font: 16px/1.4 system-ui, Roboto, sans-serif;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); user-select: none; }
+[hidden] { display: none !important; }
+button, input { font: inherit; color: inherit; border: 0; }
+button { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 48px; min-height: 56px; border-radius: 28px; background: var(--high); font-weight: 500; touch-action: manipulation; transition: border-radius .35s var(--spring), scale .35s var(--spring), background-color .15s; }
+button:active { border-radius: 14px; scale: .95; }
+button:disabled { opacity: .38; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input { width: 100%; min-height: 56px; padding: 0 20px; border-radius: 28px; background: var(--high); user-select: text; }
+svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.primary { background: var(--accent); color: var(--on-accent); }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px 12px; }
+#status { width: 100%; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); padding: 0 4px; }
+#status::before { content: ""; width: 8px; height: 8px; border-radius: 4px; background: #2FBF71; }
+#status.off::before { background: #E5484D; }
+header form { flex: 1; min-width: 0; }
+header input { background: var(--surface); }
+#mark { min-width: 56px; background: var(--surface); }
+#scan { min-width: 56px; border-radius: 18px; }
+#scan:active { border-radius: 28px; }
+main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 0 16px 4px; overflow-y: auto; }
+#pad { flex: 1; min-height: 160px; display: grid; place-items: center; align-content: center; gap: 12px; text-align: center; padding: 16px; border-radius: 32px; background: var(--surface); color: var(--muted); font-size: 14px; touch-action: none; transition: background-color .15s; }
+#pad svg { width: 40px; height: 40px; opacity: .6; }
+#pad.on { background: var(--tonal); color: var(--on-tonal); }
+.row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.row button[data-arg=toggle] { background: var(--accent); color: var(--on-accent); }
+.row button[data-cmd=media], .row button[data-cmd=volume] { background: var(--surface); }
+h1 { font-size: 32px; font-weight: 700; letter-spacing: -.01em; }
+h2 { font-size: 14px; color: var(--muted); font-weight: 600; margin: 12px 8px 0; }
+.list { display: flex; flex-direction: column; gap: 4px; }
+.item { display: flex; gap: 6px; align-items: stretch; }
+.item > button:first-child { flex: 1; min-width: 0; min-height: 68px; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 20px; text-align: left; background: var(--surface); border-radius: 20px; }
+#type, #find { align-items: center; }
+.item.active > button:first-child { background: var(--tonal); color: var(--on-tonal); }
+.item span, .item small { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.item small { color: var(--muted); font-size: 13px; font-weight: 400; }
+.empty { color: var(--muted); padding: 24px 4px; text-align: center; }
+[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
+.card { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 28px; background: var(--surface); }
+.card p { color: var(--muted); font-size: 14px; }
+nav { display: grid; grid-template-columns: repeat(4,1fr); background: var(--surface); padding: 8px 4px 4px; }
+nav button { flex-direction: column; gap: 4px; font-size: 12px; min-height: 60px; background: none; color: var(--muted); }
+nav button:active { scale: .92; }
+nav svg { width: 56px; height: 32px; padding: 5px 16px; border-radius: 16px; transition: background-color .2s; }
+nav button[aria-current] { color: var(--ink); }
+nav button[aria-current] svg { background: var(--tonal); color: var(--on-tonal); }
+#pairing { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 24px; text-align: center; }
+#code { font-size: 32px; letter-spacing: .3em; text-align: center; min-height: 80px; }
+#error { color: light-dark(#B42318,#FF8A80); }
+main:not([hidden]) { animation: enter .35s var(--spring); }
+@keyframes enter { from { opacity: 0; translate: 0 12px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<form id="pairing" hidden>
+  <h1>Verbinden</h1>
+  <p>Gib den 6-stelligen Code ein, der auf dem Fernseher auf der Startseite steht.</p>
+  <input id="code" inputmode="numeric" pattern="\d{6}" maxlength="6" required aria-label="Code">
+  <button class="primary">Verbinden</button>
+  <p id="error" role="alert"></p>
+</form>
+
+<header>
+  <p id="status" role="status">Verbinde …</p>
+  <form id="go"><input id="url" type="search" enterkeyhint="go" autocomplete="off" autocapitalize="off" placeholder="Suchen oder Adresse" aria-label="Suchen oder Adresse"></form>
+  <button id="mark" data-cmd="bookmark" aria-label="Lesezeichen"><svg viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.500-2.9-5.500 2.900 1-6.2L3 9.600l6.200-.9z"/></svg></button>
+  <button id="scan" class="primary" aria-label="QR-Code scannen" hidden><svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 8h3v3H8zM13 13h3v3h-3zM13 8h3M8 16h3"/></svg></button>
+</header>
+
+<main id="control">
+  <div id="pad" role="application" aria-label="Touchpad"><svg viewBox="0 0 24 24"><path d="M6 3l12 9-5.5.8L16 19l-3 1.5-3.2-6.2L6 18z"/></svg><span>Wischen bewegt den Zeiger · Tippen klickt<br>Zwei Finger scrollen</span></div>
+  <div class="row">
+    <button id="back" data-cmd="back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button id="forward" data-cmd="forward" aria-label="Vor"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button id="reload" data-cmd="reload" aria-label="Neu laden"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg></button>
+    <button data-cmd="home" aria-label="Startseite"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></button>
+  </div>
+  <div class="row">
+    <button data-cmd="media" data-arg="back" aria-label="10 Sekunden zurück">−10 s</button>
+    <button data-cmd="media" data-arg="toggle" aria-label="Wiedergabe oder Pause"><svg viewBox="0 0 24 24"><path d="M5 5l9 7-9 7zM18 5v14M22 5v14"/></svg></button>
+    <button data-cmd="media" data-arg="forward" aria-label="10 Sekunden vor">+10 s</button>
+    <button data-cmd="volume" data-arg="down" aria-label="Leiser">Vol −</button>
+    <button data-cmd="volume" data-arg="up" aria-label="Lauter">Vol +</button>
+  </div>
+  <form id="type" class="item">
+    <input id="text" enterkeyhint="send" autocomplete="off" placeholder="Auf dem TV schreiben" aria-label="Text für den Fernseher">
+    <button type="button" data-cmd="key" data-arg="del" aria-label="Zeichen löschen"><svg viewBox="0 0 24 24"><path d="M9 5h12v14H9l-7-7zM12 9l6 6M18 9l-6 6"/></svg></button>
+    <button type="button" data-cmd="key" data-arg="enter" aria-label="Enter"><svg viewBox="0 0 24 24"><path d="M20 5v6a3 3 0 0 1-3 3H5M9 10l-4 4 4 4"/></svg></button>
+  </form>
+</main>
+
+<main id="tabs" hidden>
+  <button class="primary" data-cmd="newtab">Neuer Tab</button>
+  <div id="tablist" class="list"></div>
+</main>
+
+<main id="library" hidden>
+  <h2>Lesezeichen</h2><div id="bookmarks" class="list"></div>
+  <h2>Verlauf</h2><div id="history" class="list"></div>
+  <button id="clear">Verlauf löschen</button>
+</main>
+
+<main id="more" hidden>
+  <h2>Ansicht</h2>
+  <button id="desktop" data-cmd="desktop">Desktop-Website</button>
+  <button id="adblock" data-cmd="adblock">Werbeblocker</button>
+  <div class="row"><button data-cmd="zoom" data-arg="out">Kleiner</button><button data-cmd="zoom" data-arg="in">Größer</button></div>
+  <h2>Auf der Seite suchen</h2>
+  <form id="find" class="item"><input id="term" enterkeyhint="search" aria-label="Suchbegriff" placeholder="Suchbegriff"><button>Weiter</button></form>
+  <h2>App</h2>
+  <div class="card">
+    <p id="versions">Version wird gelesen …</p>
+    <button id="update" hidden>Handy-App aktualisieren</button>
+    <button data-cmd="update">Fire-TV-App aktualisieren</button>
+  </div>
+</main>
+
+<nav>
+  <button data-view="control" aria-current="page"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="4"/><path d="M12 3v7M5 10h14"/></svg>Steuern</button>
+  <button data-view="tabs"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="14" height="14" rx="3"/><path d="M7 3h11a3 3 0 0 1 3 3v11"/></svg><span id="count">Tabs</span></button>
+  <button data-view="library"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Bibliothek</button>
+  <button data-view="more"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Mehr</button>
+</nav>
+
+<script>
+const $ = s => document.querySelector(s);
+let token = localStorage.token || '', last = '', chain = Promise.resolve();
+
+const request = (path, options = {}) => fetch(path, { ...options, headers: { 'X-Token': token }, signal: AbortSignal.timeout(4000) });
+
+function pairing(show) {
+  $('#pairing').hidden = !show;
+  for (const el of document.querySelectorAll('header, nav, main')) el.style.display = show ? 'none' : '';
+}
+
+// one request at a time keeps the order of commands
+function send(cmd, arg = '') {
+  chain = chain.then(() => request('/cmd', { method: 'POST', body: cmd + '\n' + arg })).catch(() => {});
+  return chain;
+}
+const act = async (cmd, arg) => { navigator.vibrate?.(8); await send(cmd, arg); refresh(); };
+
+function item(entry, open, remove, label) {
+  const row = document.createElement('div');
+  row.className = 'item' + (entry.active ? ' active' : '');
+  const main = document.createElement('button');
+  const title = Object.assign(document.createElement('span'), { textContent: entry.t || entry.u });
+  const url = Object.assign(document.createElement('small'), { textContent: entry.u.startsWith('file:') ? 'Startseite' : entry.u });
+  main.append(title, url);
+  main.onclick = open;
+  row.append(main);
+  if (remove) {
+    const x = document.createElement('button');
+    x.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    x.ariaLabel = label;
+    x.onclick = remove;
+    row.append(x);
+  }
+  return row;
+}
+
+function fill(id, rows, empty) {
+  $(id).replaceChildren(...(rows.length ? rows : [Object.assign(document.createElement('p'), { className: 'empty', textContent: empty })]));
+}
+
+function render(s) {
+  const active = s.tabs.find(t => t.active);
+  if (document.activeElement !== $('#url')) $('#url').value = active.u.startsWith('file:') ? '' : active.u;
+  $('#back').disabled = !s.back;
+  $('#forward').disabled = !s.forward;
+  $('#mark').setAttribute('aria-pressed', s.marked);
+  $('#desktop').setAttribute('aria-pressed', s.desktop);
+  $('#adblock').setAttribute('aria-pressed', s.adblock);
+  $('#versions').textContent = (window.Native ? `Flink Remote ${Native.version()} · ` : '') + `Fire TV ${s.version}`;
+  $('#count').textContent = `Tabs (${s.tabs.length})`;
+  fill('#tablist', s.tabs.map(t => item(t, () => act('select', t.id), () => act('close', t.id), 'Tab schließen')), 'Keine Tabs');
+  fill('#bookmarks', s.bookmarks.map(b => item(b, () => open(b.u), () => act('unbookmark', b.u), 'Lesezeichen löschen')), 'Noch keine. Tippe oben auf den Stern.');
+  fill('#history', s.history.map(h => item(h, () => open(h.u))), 'Noch nichts besucht.');
+}
+
+function open(url) { act('go', url); view('control'); }
+
+function status(ok) {
+  $('#status').textContent = ok ? 'Mit dem Fire TV verbunden' : 'Keine Verbindung. Ist Flink am Fernseher offen?';
+  $('#status').classList.toggle('off', !ok);
+}
+
+async function refresh() {
+  if (!token) return pairing(true);
+  try {
+    const r = await request('/state');
+    if (r.status === 401) { token = ''; return pairing(true); }
+    const text = await r.text();
+    status(true);
+    pairing(false);
+    if (text !== last) render(JSON.parse(last = text));
+  } catch { status(false); }
+}
+
+// called by the app after a QR scan
+window.onScan = value => {
+  value = value.trim();
+  view('control');
+  if (/^https?:\/\/\S+$/i.test(value) || /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(value)) return open(value);
+  $('#url').value = value;
+  $('#url').focus(); // not a link: let the user decide whether to search for it
+};
+if (window.Native) {
+  $('#scan').hidden = $('#update').hidden = false;
+  $('#scan').onclick = () => Native.scan();
+  $('#update').onclick = () => Native.update();
+}
+
+function view(name) {
+  for (const m of document.querySelectorAll('main')) m.hidden = m.id !== name;
+  for (const b of document.querySelectorAll('nav button'))
+    b.dataset.view === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b?.dataset.cmd) act(b.dataset.cmd, b.dataset.arg);
+  if (b?.dataset.view) view(b.dataset.view);
+});
+const submit = (id, fn) => $(id).addEventListener('submit', e => { e.preventDefault(); fn(); });
+submit('#go', () => { open($('#url').value); $('#url').blur(); });
+submit('#type', async () => {
+  const value = $('#text').value;
+  if (value) { await act('text', value); $('#text').value = ''; } else act('key', 'enter');
+});
+submit('#find', () => { const t = $('#term'); if (t.value === t.dataset.sent) act('findnext'); else act('find', t.dataset.sent = t.value); });
+$('#clear').onclick = () => { if (confirm('Den gesamten Verlauf löschen?')) act('clearhistory'); };
+submit('#pairing', async () => {
+  $('#error').textContent = '';
+  try {
+    const r = await fetch('/pair', { method: 'POST', headers: { 'X-Pair': '1' }, body: $('#code').value });
+    if (!r.ok) throw 0;
+    token = localStorage.token = await r.text();
+    $('#code').value = '';
+    refresh();
+  } catch { $('#error').textContent = 'Das hat nicht geklappt. Nimm den Code, der jetzt auf dem TV steht. Nach 5 Fehlversuchen 5 Minuten warten.'; }
+});
+
+// Touchpad: movement is summed up and sent as fast as the TV answers
+const pad = $('#pad'), points = new Map();
+let dx = 0, dy = 0, mode = 'move', busy = false, moved = 0, fingers = 0, since = 0;
+async function flush() {
+  if (busy || (!dx && !dy)) return;
+  busy = true;
+  const arg = `${dx.toFixed(1)},${dy.toFixed(1)}`;
+  dx = dy = 0;
+  await send(mode, arg);
+  busy = false;
+  flush();
+}
+pad.addEventListener('pointerdown', e => {
+  pad.setPointerCapture(e.pointerId);
+  if (!points.size) { moved = 0; fingers = 0; since = e.timeStamp; mode = 'move'; }
+  points.set(e.pointerId, e);
+  fingers = Math.max(fingers, points.size);
+  if (fingers > 1) { mode = 'scroll'; dx = dy = 0; }
+  pad.classList.add('on');
+});
+pad.addEventListener('pointermove', e => {
+  const old = points.get(e.pointerId);
+  if (!old) return;
+  points.set(e.pointerId, e);
+  const x = (e.clientX - old.clientX) / points.size, y = (e.clientY - old.clientY) / points.size;
+  moved += Math.abs(x) + Math.abs(y);
+  // faster swipes travel further, like a laptop trackpad
+  const gain = mode === 'scroll' ? 3 : 1.5 + Math.min(Math.hypot(x, y) / 8, 3);
+  dx += x * gain; dy += y * gain;
+  flush();
+});
+for (const type of ['pointerup', 'pointercancel']) pad.addEventListener(type, e => {
+  points.delete(e.pointerId);
+  if (points.size) return;
+  pad.classList.remove('on');
+  if (type === 'pointerup' && fingers === 1 && moved < 8 && e.timeStamp - since < 400) act('click');
+});
+
+setInterval(() => { if (!document.hidden) refresh(); }, 1500);
+refresh();
+</script>
+</html>

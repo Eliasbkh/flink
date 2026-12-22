@@ -1,0 +1,8 @@
+<resources>
+    <color name="bg">#0B0D10</color>
+    <style name="Flink" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">#171A20</item>
+    </style>
+</resources>

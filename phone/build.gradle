@@ -1,0 +1,22 @@
+plugins { id 'com.android.application' }
+def version = new Properties()
+rootProject.file('version.properties').withInputStream { version.load(it) }
+def signing = new File(System.getProperty('user.home'), '.flink-signing')
+android {
+    namespace 'de.flink.remote'
+    compileSdk 36
+    defaultConfig { applicationId 'de.flink.remote'; minSdk 24; targetSdk 34; versionCode version.code as int; versionName version.name }
+    sourceSets { main { java.srcDir '../shared' } }
+    signingConfigs {
+        release {
+            if (signing.exists()) {
+                storeFile new File(signing, 'release.keystore')
+                storePassword new File(signing, 'password').text.trim()
+                keyAlias 'flink'
+                keyPassword storePassword
+            }
+        }
+    }
+    buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'); signingConfig signing.exists() ? signingConfigs.release : signingConfigs.debug } }
+}
+dependencies { implementation 'com.google.android.gms:play-services-code-scanner:16.1.0' }

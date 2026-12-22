@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 24px; box-sizing: border-box; font: 16px/1.5 system-ui, sans-serif; text-align: center; background: light-dark(#F2F4F7,#0B0D10); color: light-dark(#0B0D10,#F2F4F7); }
+h1, p { margin: 0; }
+input, button { font: inherit; min-height: 52px; border-radius: 99px; border: 0; padding: 0 20px; }
+label { font-size: 14px; }
+.spinner { width: 56px; height: 56px; margin: 0 auto; border-radius: 50%; background: #0070D1; animation: morph 1.6s cubic-bezier(.2,0,0,1) infinite; }
+@keyframes morph { 50% { border-radius: 30%; rotate: 180deg; scale: .8; } 100% { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+input { background: light-dark(#fff,#171A20); color: inherit; text-align: center; }
+button { background: #0070D1; color: #fff; }
+</style>
+<div class="spinner" aria-hidden="true"></div>
+<h1>Fernseher suchen …</h1>
+<p>Öffne Flink auf dem Fire Stick. Beide Geräte müssen im selben WLAN sein.</p>
+<form>
+  <p><label for="ip">Nicht gefunden? Adresse vom TV eingeben:</label></p>
+  <p><input id="ip" required inputmode="decimal" pattern="[\d.]+(:\d+)?" placeholder="192.168.0.20"> <button>Verbinden</button></p>
+</form>
+<script>
+document.querySelector('form').onsubmit = e => {
+  e.preventDefault();
+  const v = document.querySelector('#ip').value;
+  location.href = 'http://' + (v.includes(':') ? v : v + ':8723') + '/';
+};
+</script>
+</html>
