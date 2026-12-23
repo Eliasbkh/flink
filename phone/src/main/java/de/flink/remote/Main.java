@@ -11,9 +11,8 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 import de.flink.update.Updater;
 import org.json.JSONObject;
 import android.content.SharedPreferences;
-import android.net.nsd.NsdManager;
-import android.net.nsd.NsdServiceInfo;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.webkit.*;
 import android.widget.FrameLayout;
 
@@ -22,8 +21,8 @@ public class Main extends Activity {
     private static final String SEARCH = "file:///android_asset/connect.html";
     private WebView web;
     private SharedPreferences prefs;
-    private NsdManager nsd;
-    private NsdManager.DiscoveryListener discovery;
+    private volatile int search; // raised to stop a running search
+    private boolean searching;
     private boolean connected, scanWanted;
     private final java.util.Set<String> asked = new java.util.HashSet<>();
     private static final String SCAN = "de.flink.remote.SCAN";
@@ -58,7 +57,7 @@ public class Main extends Activity {
                 failed = true;
                 connected = false;
                 v.loadUrl(SEARCH);
-                discover();
+                search();
             }
 
             @Override
@@ -66,7 +65,7 @@ public class Main extends Activity {
                 if (failed || !url.startsWith("http://")) return;
                 connected = true;
                 prefs.edit().putString("tv", url).apply();
-                stopDiscovery();
+                stopSearch();
                 if (scanWanted) {
                     scanWanted = false;
                     scan();
@@ -79,10 +78,8 @@ public class Main extends Activity {
         frame.setBackgroundColor(getColor(R.color.bg));
         frame.addView(web);
         setContentView(frame);
-        nsd = (NsdManager) getSystemService(NSD_SERVICE);
         scanWanted = SCAN.equals(getIntent().getAction());
         web.loadUrl(prefs.getString("tv", SEARCH));
-        discover();
         if (saved == null) Updater.check(this, "Flink-Remote.apk", false);
     }
 
@@ -116,6 +113,17 @@ public class Main extends Activity {
 
     /** Called by the remote page. */
     private final class Bridge {
+        /** The page lost the TV (app closed or new address): go back to searching. */
+        @JavascriptInterface
+        public void lost() {
+            runOnUiThread(() -> {
+                if (!connected) return;
+                connected = false;
+                web.loadUrl(SEARCH);
+                search();
+            });
+        }
+
         @JavascriptInterface
         public void scan() { runOnUiThread(Main.this::scan); }
 
@@ -126,27 +134,37 @@ public class Main extends Activity {
         public void update() { runOnUiThread(() -> Updater.check(Main.this, "Flink-Remote.apk", true)); }
     }
 
-    private void discover() {
-        if (discovery != null) return;
-        discovery = new NsdManager.DiscoveryListener() {
-            public void onStartDiscoveryFailed(String type, int code) { discovery = null; }
-            public void onStopDiscoveryFailed(String type, int code) { }
-            public void onDiscoveryStarted(String type) { }
-            public void onDiscoveryStopped(String type) { }
-            public void onServiceLost(NsdServiceInfo info) { }
-
-            public void onServiceFound(NsdServiceInfo found) {
-                nsd.resolveService(found, new NsdManager.ResolveListener() {
-                    public void onResolveFailed(NsdServiceInfo info, int code) { }
-
-                    public void onServiceResolved(NsdServiceInfo info) {
-                        String url = "http://" + info.getHost().getHostAddress() + ":" + info.getPort() + "/";
-                        runOnUiThread(() -> found(url));
-                    }
+    /** Keeps looking every few seconds while the app is open and not connected. */
+    private void search() {
+        if (searching || connected) return;
+        searching = true;
+        int mine = ++search;
+        new Thread(() -> {
+            while (mine == search) {
+                String url = Finder.find(prefs.getString("tv", null));
+                if (url != null) runOnUiThread(() -> {
+                    if (mine == search) found(url);
                 });
+                SystemClock.sleep(3000);
             }
-        };
-        nsd.discoverServices("_flink._tcp.", NsdManager.PROTOCOL_DNS_SD, discovery);
+        }).start();
+    }
+
+    private void stopSearch() {
+        search++;
+        searching = false;
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        search();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        stopSearch();
     }
 
     /** A known TV is never replaced silently: anything on the network can announce itself. */
@@ -166,14 +184,9 @@ public class Main extends Activity {
                     .show();
     }
 
-    private void stopDiscovery() {
-        if (discovery != null) nsd.stopServiceDiscovery(discovery);
-        discovery = null;
-    }
-
     @Override
     protected void onDestroy() {
-        stopDiscovery();
+        stopSearch();
         web.destroy();
         super.onDestroy();
     }

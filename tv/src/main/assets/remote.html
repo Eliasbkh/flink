@@ -194,7 +194,10 @@ function render(s) {
 
 function open(url) { act('go', url); view('control'); }
 
+let failures = 0;
 function status(ok, visible) {
+  failures = ok ? 0 : failures + 1;
+  if (failures === 5) window.Native?.lost?.();
   $('#status').textContent = !ok ? 'Keine Verbindung. Ist Flink am Fernseher offen?'
     : visible === false ? 'Flink ist am Fernseher nicht sichtbar. Öffne es dort.' : 'Mit dem Fire TV verbunden';
   $('#status').classList.toggle('off', !ok || visible === false);

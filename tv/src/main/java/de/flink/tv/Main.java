@@ -502,6 +502,11 @@ public class Main extends Activity implements Server.Api {
             return;
         }
         if (isDestroyed()) return;
+        // Phone in use while another screen is up: come back to the front. Android only allows
+        // this from the background with the "display over other apps" right.
+        if (!started && !name.equals("volume"))
+            startActivity(new Intent(this, Main.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
         if (tab.web == null) select(tab);
         WebView w = tab.web;
         switch (name) {
