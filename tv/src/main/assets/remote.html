@@ -194,9 +194,10 @@ function render(s) {
 
 function open(url) { act('go', url); view('control'); }
 
-function status(ok) {
-  $('#status').textContent = ok ? 'Mit dem Fire TV verbunden' : 'Keine Verbindung. Ist Flink am Fernseher offen?';
-  $('#status').classList.toggle('off', !ok);
+function status(ok, visible) {
+  $('#status').textContent = !ok ? 'Keine Verbindung. Ist Flink am Fernseher offen?'
+    : visible === false ? 'Flink ist am Fernseher nicht sichtbar. Öffne es dort.' : 'Mit dem Fire TV verbunden';
+  $('#status').classList.toggle('off', !ok || visible === false);
 }
 
 async function refresh() {
@@ -205,9 +206,9 @@ async function refresh() {
     const r = await request('/state');
     if (r.status === 401) { token = ''; return pairing(true); }
     const text = await r.text();
-    status(true);
     pairing(false);
     if (text !== last) render(JSON.parse(last = text));
+    status(true, JSON.parse(last).visible);
   } catch { status(false); }
 }
 

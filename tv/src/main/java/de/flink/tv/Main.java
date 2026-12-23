@@ -482,7 +482,7 @@ public class Main extends Activity implements Server.Api {
                     .put("back", fullscreenDone != null || tab.web != null && tab.web.canGoBack())
                     .put("forward", tab.web != null && tab.web.canGoForward())
                     .put("loading", progress.getVisibility() == View.VISIBLE).put("marked", marked)
-                    .put("desktop", desktop).put("adblock", adblock).put("version", Updater.version(this)).toString();
+                    .put("desktop", desktop).put("adblock", adblock).put("version", Updater.version(this)).put("visible", started).toString();
         });
         ui.post(task);
         return task.get(3, TimeUnit.SECONDS);
