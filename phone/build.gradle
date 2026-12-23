@@ -17,6 +17,6 @@ android {
             }
         }
     }
-    buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'); signingConfig signing.exists() ? signingConfigs.release : signingConfigs.debug } }
+    buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'; signingConfig signing.exists() ? signingConfigs.release : signingConfigs.debug } }
 }
 dependencies { implementation 'com.google.android.gms:play-services-code-scanner:16.1.0' }
